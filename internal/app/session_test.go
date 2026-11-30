@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/egoist/mygo/audio"
+	"mygo-music/internal/playbackaudio"
 
 	"mygo-music/internal/music"
 	"mygo-music/internal/player"

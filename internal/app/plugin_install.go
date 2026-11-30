@@ -18,7 +18,7 @@ import (
 // Plugins install from GitHub repositories, and update from where they came, or
 // from a folder or zip on this machine. A link on the web installs one too:
 //
-//	mygo-music://install-plugin?repo=owner/repo
+//	mygo-music-airplay://install-plugin?repo=owner/repo
 //
 // which opens the Plugins page and asks about it there, as one chosen from the
 // + menu by its heading, or the community's list on it, is asked about. Nothing installs without the
@@ -28,9 +28,9 @@ import (
 // development app's is its own, which leaves the installed app's links to it.
 var linkScheme = func() string {
 	if mygo.IsDev() {
-		return "mygo-music-dev"
+		return "mygo-music-airplay-dev"
 	}
-	return "mygo-music"
+	return "mygo-music-airplay"
 }()
 
 // These reach GitHub, and the disk; tests replace them.
@@ -154,7 +154,7 @@ func (a *app) openLink(raw string) {
 	if err != nil || !strings.EqualFold(u.Scheme, linkScheme) {
 		return
 	}
-	// mygo-music://install-plugin, or mygo-music:install-plugin.
+	// mygo-music-airplay://install-plugin, or mygo-music-airplay:install-plugin.
 	action := u.Host
 	if action == "" {
 		action = u.Opaque + u.Path

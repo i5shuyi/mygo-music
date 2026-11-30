@@ -3,7 +3,7 @@ package player
 import (
 	"time"
 
-	"github.com/egoist/mygo/audio"
+	"mygo-music/internal/playbackaudio"
 
 	"mygo-music/internal/lyrics"
 	"mygo-music/internal/music"

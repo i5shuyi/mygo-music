@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/audio"
+	"mygo-music/internal/playbackaudio"
 	"github.com/egoist/mygo/ui"
 
 	"mygo-music/internal/music"

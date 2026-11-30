@@ -144,6 +144,7 @@ type app struct {
 	stationAt     int    // which of a few stations their switch has chosen
 
 	volume     float64
+	outputMenu outputMenu
 	volumeOpen bool // the volume popover of the player bar shows
 	mutedFrom  float64
 
@@ -316,6 +317,7 @@ func (a *app) sourceByID(id string) music.Source {
 
 // closeSources stops the plugins, which end with the app.
 func (a *app) closeSources() {
+	a.outputMenu.close()
 	for _, p := range a.plugins {
 		p.Close()
 	}
@@ -336,7 +338,7 @@ func Run() error {
 		queueAt:     -1,
 		cacheUsed:   -1,
 	}
-	a.useUpdater(i18n.Resolve(loadSettings().Language, systemLanguages()))
+	// This independent build has no signed update feed.
 	mygo.App.WhenReady(func() {
 		a.settings = loadSettings()
 		a.settings.applyAppearance()

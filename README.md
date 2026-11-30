@@ -2,6 +2,24 @@
 
 A native desktop music player written in Go with [MyGo](https://github.com/egoist/mygo), no WebView. It plays your local files out of the box, and everything else comes from plugins.
 
+## macOS speaker selection in this fork
+
+In the player bar, open **Audio Outputs** next to Volume. Check **This Mac**
+and a HomePod to send the same music to both. The Mac row shows the current
+output in System Settings, such as Studio Display. Each checked row has a
+separate volume slider. To leave a speaker, clear its checkbox.
+
+The AirPlay 2 sender runs inside the app. Locally decoded files and plugin
+streams share the same mixer. A plugin controlling playback on an external
+service device keeps that service's output. HomePod stereo pairs appear as
+one room. The sender currently cannot combine a PTP standalone receiver and
+a PTP stereo pair in the same wireless group; either can play alongside the
+Mac. The local branch compensates for network presentation time and the
+frames already queued in Core Audio.
+
+The fork builds as **MyGo Music AirPlay**, with its own app identity and
+library. Build on macOS with `go tool mygo build -skip-dmg`.
+
 ## Features
 
 - Local files (MP3, FLAC, Ogg Vorbis, WAV, and ALAC, FLAC or AAC in .m4a and .aac) with tags, covers and `.lrc` lyrics

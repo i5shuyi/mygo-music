@@ -1,0 +1,154 @@
+package app
+
+import (
+	"time"
+
+	"github.com/egoist/mygo/ui"
+	"mygo-music/internal/playbackaudio"
+	"saundo/musicoutput"
+)
+
+var iconOutputs = strokeIcon(`<path d="M3 15V5h18v10M12 13l6 7H6z"/>`)
+
+type outputBackend interface {
+	Snapshot() musicoutput.Snapshot
+	Connect(string)
+	DisconnectTarget(string)
+	SetTargetVolume(string, float64)
+	SetReceiverPassword(string, string)
+	SubmitPIN(string)
+	Close()
+}
+type outputMenu struct {
+	localName string
+	open      bool
+	local     bool
+	volume    float64
+	backend   outputBackend
+	mix       *outputMix
+	errorText string
+	secret    string
+}
+
+func (m *outputMenu) start(dir string) {
+	if m.backend != nil {
+		return
+	}
+	m.local, m.volume = true, 1
+	mix := newOutputMix(nil)
+	backend, err := musicoutput.New(dir, func(s musicoutput.Snapshot) {
+		mix.setLatency(time.Duration(s.LatencyMS)*time.Millisecond + 50*time.Millisecond)
+		mix.wireless.Store(len(s.ActiveTargets) > 0)
+	})
+	if err != nil {
+		m.errorText = err.Error()
+		return
+	}
+	mix.push = backend.Push
+	m.errorText = ""
+	m.backend, m.mix = backend, mix
+	audio.SetOutputProcessor(mix)
+	backend.Start()
+}
+func (m *outputMenu) close() {
+	if m.backend != nil {
+		audio.SetOutputProcessor(nil)
+		m.backend.Close()
+		m.backend = nil
+	}
+}
+
+func (a *app) outputButton(c *ui.Context, color ui.Color) {
+	m := &a.outputMenu
+	b := iconButton(c.Key("output-devices"), iconOutputs, 16, color, T("Audio Outputs"))
+	if b.Clicked() {
+		m.open = !m.open
+		if m.open {
+			m.start(userDataDir("airplay"))
+			m.localName = musicoutput.LocalDeviceName()
+		}
+	}
+	pop := popoverColors(a.pal.dark)
+	ui.PopoverBase(c.Key("output-menu"), b, &m.open, func(panel ui.Element) {
+		panel.AttachTo(b, ui.AnchorTop, ui.AnchorBottom).Width(360).Padding(12).Gap(8).Radius(12).Background(pop.fill).Border(0.5, pop.edge).Label(T("Audio Outputs"))
+		ui.Text(c, T("Audio Outputs")).FontWeight(600).TextColor(a.pal.text)
+		if m.backend == nil {
+			ui.Text(c, m.errorText)
+			return
+		}
+		if a.pl != nil && a.pl.PlaysElsewhere() {
+			ui.Text(c, T("This source controls playback on another device.")).TextColor(a.pal.muted)
+		}
+		snap := m.backend.Snapshot()
+		c.After(400 * time.Millisecond)
+		row := func(key, name string, selected bool, vol float64, disabled bool, toggle func(bool), volume func(float64)) {
+			rc := c.Key(key)
+			ui.Row(rc).AlignItems(ui.Center).Gap(8).Children(func() {
+				if ui.Checkbox(rc.Key("selected"), &selected, name).Grow(1).Disabled(disabled).Changed() {
+					toggle(selected)
+				}
+				if selected && ui.Slider(rc.Key("gain"), &vol, 0, 100).Width(84).Label(name+" "+T("Volume")).Changed() {
+					volume(vol)
+				}
+			})
+		}
+		localLabel := T("This Mac")
+		if m.localName != "" {
+			localLabel += " · " + m.localName
+		}
+		row("computer", localLabel, m.local, m.volume*100, false, func(on bool) {
+			m.local = on
+			if on {
+				m.mix.setGain(m.volume)
+			} else {
+				m.mix.setGain(0)
+			}
+		}, func(v float64) { m.volume = v / 100; m.mix.setGain(m.volume) })
+		count := 0
+		for _, r := range snap.Receivers {
+			if r.Hidden || r.Local {
+				continue
+			}
+			count++
+			on := snap.Active(r.Key)
+			vol := r.Volume
+			if t, ok := snap.Target(r.Key); ok {
+				vol = t.Volume
+			}
+			row(r.Key, r.Name, on, vol, !on && (!r.Online || r.Invalid), func(selected bool) {
+				if selected {
+					m.backend.Connect(r.Key)
+				} else {
+					m.backend.DisconnectTarget(r.Key)
+				}
+			}, func(v float64) { m.backend.SetTargetVolume(r.Key, v) })
+		}
+		if count == 0 {
+			ui.Text(c, T("Looking for AirPlay speakers…")).TextColor(a.pal.muted)
+		}
+		if len(snap.ActiveTargets) > 0 && snap.State.String() != "streaming" {
+			ui.Text(c, T("Connecting to AirPlay…")).TextColor(a.pal.muted)
+		}
+		if snap.Error != "" {
+			ui.Text(c, snap.Error).TextColor(a.pal.accent)
+		}
+		if snap.PasswordRequired || snap.PinRequired {
+			ui.TextInput(c.Key("route-secret"), &m.secret).Password().Label(T("AirPlay password or PIN"))
+			if ui.Button(c.Key("pair"), T("Connect")).Disabled(m.secret == "").Clicked() {
+				if snap.PinRequired {
+					m.backend.SubmitPIN(m.secret)
+				} else {
+					m.backend.SetReceiverPassword(snap.PasswordDeviceID, m.secret)
+					target := snap.PasswordTargetID
+					if target == "" {
+						target = snap.PasswordDeviceID
+					}
+					m.backend.Connect(target)
+				}
+				m.secret = ""
+			}
+		} else {
+			m.secret = ""
+		}
+	})
+}

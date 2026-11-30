@@ -418,3 +418,6 @@ func (p *Player) follow(r *remote, at int, st *music.RemoteState) {
 	p.remotePoll(r)
 	p.sync()
 }
+
+// PlaysElsewhere reports whether a plugin owns the active audio output.
+func (p *Player) PlaysElsewhere() bool { return p.remote != nil }

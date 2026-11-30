@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/egoist/mygo/audio"
+	"mygo-music/internal/playbackaudio"
 )
 
 // How long pausing and resuming fade the music out and in.
