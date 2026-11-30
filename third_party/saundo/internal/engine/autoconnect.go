@@ -2,6 +2,7 @@ package engine
 
 import (
 	"errors"
+	"saundo/internal/airplay/sender"
 	"time"
 
 	"saundo/internal/airplay/device"
@@ -36,6 +37,16 @@ func (e *Engine) autoPendingDue(now time.Time) bool {
 // to the ordinary reconnect policy.
 func (e *Engine) maybeAutoConnect() bool {
 	if e.autoTried {
+		if len(e.autoMissing) != 0 && e.tr != nil && e.tr.State() == sender.StateStreaming && !e.life.takenOver {
+			for i, key := range e.autoMissing {
+				t, found := e.target(key)
+				if found && t.Entry.AutoConnect && t.Device.Online && !t.Invalid {
+					e.autoMissing = append(e.autoMissing[:i], e.autoMissing[i+1:]...)
+					e.connectTargets(key)
+					return true
+				}
+			}
+		}
 		return false
 	}
 	flagged := receivers.AutoTargets(e.reg)
@@ -58,11 +69,13 @@ func (e *Engine) maybeAutoConnect() bool {
 		if e.now().Before(e.autoPendingAt.Add(autoPendingWait)) {
 			return false
 		}
-		// The wait is up: the silent rows drop and the rest launch. The flag
-		// stays on the dropped row, so the next app start tries it again.
-		for _, key := range pending {
-			e.logf("auto-connect: dropping %s; no address after %s", key, autoPendingWait)
+		if len(keys) == 0 {
+			// Keep the selections while offline; the next sighting rechecks them.
+			e.autoPendingAt = time.Time{}
+			return false
 		}
+		// Start the available group and add the remaining selections as they appear.
+		e.autoMissing = pending
 	}
 	e.autoTried = true
 	e.autoPendingAt = time.Time{}
@@ -97,6 +110,10 @@ func (e *Engine) autoConnectSet(flagged []string) (keys []string, views map[stri
 			// A receiver advertised as one half of a pair is not a standalone
 			// target; flagged beside its pair it would fail the shared plan.
 			e.logf("auto-connect: %s is a stereo-pair member; skipping", t.Entry.DisplayName())
+			continue
+		}
+		if t.Entry.Kind == receivers.KindDiscovered && !t.Device.Online {
+			pending = append(pending, key)
 			continue
 		}
 		if t.Entry.IsCombo() {

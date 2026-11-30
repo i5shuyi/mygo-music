@@ -269,6 +269,7 @@ type Engine struct {
 	longIdlePending      bool
 	longIdlePendingLog   bool
 	autoTried            bool
+	autoMissing          []string // launch selections that have yet to appear
 	autoPendingAt        time.Time
 
 	// track is the last Now Playing payload, replayed to a rebuilt cohort.
@@ -341,6 +342,21 @@ func NewWithReceivers(sets *settings.Store, credsStore *creds.Store, recvStore *
 	if reg, err := recvStore.Load(); err != nil {
 		e.logf("receivers registry: %v", err)
 	} else {
+		if reg.Version < 3 {
+			// Earlier MyGo builds recorded the last successful wireless group.
+			// Import it once so clearing all selections later stays cleared.
+			if len(receivers.AutoTargets(reg)) == 0 {
+				for _, key := range cfg.LastTargets {
+					if entry, ok := reg.Get(key); ok {
+						entry.AutoConnect = true
+						reg.Put(entry)
+					}
+				}
+			}
+			if err := recvStore.Save(reg); err != nil {
+				e.logf("remembering previous outputs: %v", err)
+			}
+		}
 		e.reg = reg
 	}
 	for _, entry := range e.reg.Entries {

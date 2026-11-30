@@ -66,7 +66,9 @@ type settings struct {
 	// whatever its style.
 	StageSparks bool `json:"stageSparks,omitempty"`
 	// Volume is where the volume was left, from 0 to 1.
-	Volume float64 `json:"volume"`
+	Volume            float64  `json:"volume"`
+	LocalOutputOff    bool     `json:"localOutputOff,omitempty"`
+	LocalOutputVolume *float64 `json:"localOutputVolume,omitempty"`
 	// Normalize evens out the loudness of tracks, by what their source
 	// measured of each.
 	Normalize bool `json:"normalize"`

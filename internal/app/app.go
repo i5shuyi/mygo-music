@@ -347,7 +347,7 @@ func Run() error {
 		if a.settings.PlayerStyle != "" {
 			go retroBitmaps() // rendered before Now Playing first shows them
 		}
-		a.outputMenu.discover()
+		a.outputMenu.discover(&a.settings)
 		a.makeSources()
 		// Before the window: on Windows it lays out its content as it is
 		// made, and the view asks the player what plays.

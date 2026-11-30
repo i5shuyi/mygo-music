@@ -17,6 +17,7 @@ func (e *Engine) DisconnectTarget(id string) {
 func (e *Engine) disconnectAll() {
 	e.notice = SessionNotice{}
 	e.autoTried = true
+	e.autoMissing = nil
 	// A cancel or a disconnect ends the attempt, so its failure is stale.
 	// Clear it before the cancel publishes the idle snapshot.
 	e.clearError()

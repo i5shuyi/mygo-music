@@ -88,10 +88,9 @@ func (e *Engine) handleUpdateReceiver(key string, patch receivers.Patch) {
 		patch.Channel = nil
 	}
 	delayBefore := entry.DelayMS
-	if patch.AutoConnect != nil {
-		// The flagged set is the next launch's target list; it never starts
-		// a connection mid-session, and toggling it ends a pending launch
-		// wait.
+	if patch.AutoConnect != nil && *patch.AutoConnect {
+		// A new manual selection supersedes launch restoration. Removing an
+		// offline selection still lets the remaining launch targets connect.
 		e.autoTried = true
 	}
 	e.reg.Put(patch.Apply(entry))

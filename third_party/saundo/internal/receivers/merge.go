@@ -287,7 +287,7 @@ func manualModel(t Type) string {
 func Manageable(targets []Target, active map[string]bool) []Target {
 	out := targets[:0]
 	for _, t := range targets {
-		if t.Entry.IsManual() || t.Entry.IsCombo() || t.Device.Online || active[t.Entry.Key] {
+		if t.Entry.IsManual() || t.Entry.IsCombo() || t.Device.Online || t.Entry.AutoConnect || active[t.Entry.Key] {
 			out = append(out, t)
 		}
 	}

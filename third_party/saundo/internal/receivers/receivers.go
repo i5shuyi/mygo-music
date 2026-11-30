@@ -170,7 +170,8 @@ type Registry struct {
 // reads means a newer build wrote it; unknown fields decode and stay. 2 added
 // the per-receiver channel and the combo rows, so an older build treats a v2
 // file as read-only instead of dropping those fields on its next save.
-const SchemaVersion = 2
+// Version 3 remembers explicit playback selections across launches.
+const SchemaVersion = 3
 
 // Get returns the entry with the key.
 func (r *Registry) Get(key string) (Entry, bool) {
@@ -214,7 +215,7 @@ func PruneStaleGroups(reg *Registry, seen map[string]bool, now time.Time, grace 
 	var removed []string
 	kept := reg.Entries[:0]
 	for _, e := range reg.Entries {
-		if e.IsGroup() && !seen[e.Key] && !e.LastSeen.IsZero() && now.Sub(e.LastSeen) > grace {
+		if e.IsGroup() && !e.AutoConnect && !seen[e.Key] && !e.LastSeen.IsZero() && now.Sub(e.LastSeen) > grace {
 			removed = append(removed, e.Key)
 			continue
 		}

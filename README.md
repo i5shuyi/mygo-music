@@ -8,7 +8,7 @@ The app starts discovering nearby receivers at launch.
 In the player bar, open **Audio Outputs** to the right of Queue. Check **This Mac**
 and a HomePod to send the same music to both. The Mac row shows the current
 output in System Settings, such as Studio Display. Each checked row has a
-separate volume slider. To leave a speaker, clear its checkbox.
+separate volume slider. The app remembers your selected speakers and local volume and restores them on launch, even with the picker closed. To leave a speaker, clear its checkbox.
 
 The AirPlay 2 sender runs inside the app. Locally decoded files and plugin
 streams share the same mixer. A plugin controlling playback on an external

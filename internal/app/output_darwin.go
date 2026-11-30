@@ -13,6 +13,7 @@ var iconOutputs = strokeIcon(`<path d="M3 15V5h18v10M12 13l6 7H6z"/>`)
 type outputBackend interface {
 	Snapshot() musicoutput.Snapshot
 	Connect(string)
+	SetReceiverAutoConnect(string, bool)
 	DisconnectTarget(string)
 	SetTargetVolume(string, float64)
 	SetReceiverPassword(string, string)
@@ -31,11 +32,14 @@ type outputMenu struct {
 	secret    string
 }
 
-func (m *outputMenu) discover() {
+func (m *outputMenu) discover(prefs *settings) {
 	if m.backend != nil {
 		return
 	}
-	m.local, m.volume = true, 1
+	m.local, m.volume = !prefs.LocalOutputOff, 1
+	if prefs.LocalOutputVolume != nil {
+		m.volume = max(0, min(1, *prefs.LocalOutputVolume))
+	}
 	mix := newOutputMix(nil)
 	backend, err := musicoutput.New(userDataDir("airplay"), func(s musicoutput.Snapshot) {
 		mix.setLatency(time.Duration(s.LatencyMS)*time.Millisecond + 50*time.Millisecond)
@@ -45,6 +49,11 @@ func (m *outputMenu) discover() {
 		m.errorText = err.Error()
 		return
 	}
+	if m.local {
+		mix.setGain(m.volume)
+	} else {
+		mix.setGain(0)
+	}
 	mix.push = backend.Push
 	m.errorText = ""
 	m.backend, m.mix = backend, mix
@@ -52,6 +61,16 @@ func (m *outputMenu) discover() {
 	m.activate = func() {
 		audio.SetOutputProcessor(mix)
 		backend.Start()
+	}
+	for _, r := range backend.Snapshot().Receivers {
+		if r.AutoConnect {
+			m.activate()
+			m.activate = nil
+			return
+		}
+	}
+	if !m.local || m.volume != 1 {
+		audio.SetOutputProcessor(mix)
 	}
 }
 func (m *outputMenu) close() {
@@ -70,7 +89,7 @@ func (a *app) outputButton(c *ui.Context, color ui.Color) {
 		m.open = !m.open
 		if m.open {
 			if m.backend == nil {
-				m.discover()
+				m.discover(&a.settings)
 			}
 			if m.activate != nil {
 				m.activate()
@@ -113,24 +132,32 @@ func (a *app) outputButton(c *ui.Context, color ui.Color) {
 		}
 		row("computer", localLabel, m.local, m.volume*100, false, func(on bool) {
 			m.local = on
+			a.settings.LocalOutputOff = !on
+			a.settings.save()
 			if on {
 				m.mix.setGain(m.volume)
 			} else {
 				m.mix.setGain(0)
 			}
-		}, func(v float64) { m.volume = v / 100; m.mix.setGain(m.volume) })
+		}, func(v float64) {
+			m.volume = v / 100
+			a.settings.LocalOutputVolume = &m.volume
+			a.settings.save()
+			m.mix.setGain(m.volume)
+		})
 		count := 0
 		for _, r := range snap.Receivers {
 			if r.Hidden || r.Local {
 				continue
 			}
 			count++
-			on := snap.Active(r.Key)
+			on := snap.Active(r.Key) || r.AutoConnect
 			vol := r.Volume
 			if t, ok := snap.Target(r.Key); ok {
 				vol = t.Volume
 			}
 			row(r.Key, r.Name, on, vol, !on && (!r.Online || r.Invalid), func(selected bool) {
+				m.backend.SetReceiverAutoConnect(r.Key, selected)
 				if selected {
 					m.backend.Connect(r.Key)
 				} else {

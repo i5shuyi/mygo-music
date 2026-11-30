@@ -16,6 +16,13 @@ type fakeOutput struct {
 }
 
 func (f *fakeOutput) Snapshot() musicoutput.Snapshot { return f.snapshot }
+func (f *fakeOutput) SetReceiverAutoConnect(k string, on bool) {
+	for i := range f.snapshot.Receivers {
+		if f.snapshot.Receivers[i].Key == k {
+			f.snapshot.Receivers[i].AutoConnect = on
+		}
+	}
+}
 func (f *fakeOutput) Connect(k string) {
 	f.snapshot.ActiveTargets = append(f.snapshot.ActiveTargets, k)
 }
@@ -36,7 +43,7 @@ func TestOutputMenuKeepsOtherDevices(t *testing.T) {
 	tt := ui.NewTester(func(c *ui.Context) { ui.Column(c).Fill().Center().Children(func() { a.outputButton(c, white) }) }, 800, 600)
 	tt.Click("Audio Outputs")
 	tt.Click("Office")
-	if !a.outputMenu.local || !f.snapshot.Active("speaker") {
+	if !a.outputMenu.local || !f.snapshot.Active("speaker") || !f.snapshot.Receivers[0].AutoConnect {
 		t.Fatal("adding a speaker replaced the local route")
 	}
 	localLabel := T("This Mac")
@@ -48,12 +55,12 @@ func TestOutputMenuKeepsOtherDevices(t *testing.T) {
 		t.Fatal("changing receiver volume did not address just that receiver")
 	}
 	tt.Click(localLabel)
-	if a.outputMenu.local || !f.snapshot.Active("speaker") {
+	if a.outputMenu.local || !a.settings.LocalOutputOff || !f.snapshot.Active("speaker") {
 		t.Fatal("turning off local changed the wireless route")
 	}
 	tt.Click(localLabel)
 	tt.Click("Office")
-	if !a.outputMenu.local || f.snapshot.Active("speaker") {
+	if !a.outputMenu.local || a.settings.LocalOutputOff || f.snapshot.Active("speaker") || f.snapshot.Receivers[0].AutoConnect {
 		t.Fatal("removing the speaker changed the local route")
 	}
 }
