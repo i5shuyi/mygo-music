@@ -20,6 +20,7 @@ type outputBackend interface {
 	Close()
 }
 type outputMenu struct {
+	activate  func()
 	localName string
 	open      bool
 	local     bool
@@ -30,13 +31,13 @@ type outputMenu struct {
 	secret    string
 }
 
-func (m *outputMenu) start(dir string) {
+func (m *outputMenu) discover() {
 	if m.backend != nil {
 		return
 	}
 	m.local, m.volume = true, 1
 	mix := newOutputMix(nil)
-	backend, err := musicoutput.New(dir, func(s musicoutput.Snapshot) {
+	backend, err := musicoutput.New(userDataDir("airplay"), func(s musicoutput.Snapshot) {
 		mix.setLatency(time.Duration(s.LatencyMS)*time.Millisecond + 50*time.Millisecond)
 		mix.wireless.Store(len(s.ActiveTargets) > 0)
 	})
@@ -47,14 +48,18 @@ func (m *outputMenu) start(dir string) {
 	mix.push = backend.Push
 	m.errorText = ""
 	m.backend, m.mix = backend, mix
-	audio.SetOutputProcessor(mix)
-	backend.Start()
+	backend.StartDiscovery()
+	m.activate = func() {
+		audio.SetOutputProcessor(mix)
+		backend.Start()
+	}
 }
 func (m *outputMenu) close() {
 	if m.backend != nil {
 		audio.SetOutputProcessor(nil)
 		m.backend.Close()
 		m.backend = nil
+		m.activate = nil
 	}
 }
 
@@ -64,7 +69,13 @@ func (a *app) outputButton(c *ui.Context, color ui.Color) {
 	if b.Clicked() {
 		m.open = !m.open
 		if m.open {
-			m.start(userDataDir("airplay"))
+			if m.backend == nil {
+				m.discover()
+			}
+			if m.activate != nil {
+				m.activate()
+				m.activate = nil
+			}
 			m.localName = musicoutput.LocalDeviceName()
 		}
 	}

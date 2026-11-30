@@ -375,13 +375,25 @@ func startCaptureDefault(cfg capture.Config) (captureSource, error) {
 	return src, nil
 }
 
+// StartDiscovery can run at application launch, before the audio engine is
+// needed. Start and Stop share ownership of the same browser.
+func (e *Engine) StartDiscovery() {
+	if e.discovery == nil {
+		e.discovery = discovery.New(3*time.Second, 1500*time.Millisecond)
+		e.discovery.SetSeedHosts(receiverHosts(e.reg))
+		e.discovery.Start()
+	}
+}
+
 // Start launches discovery, capture, and the event loop.
 func (e *Engine) Start() {
 	e.startOnce.Do(func() {
 		e.stopping = false
-		e.discovery = discovery.New(3*time.Second, 1500*time.Millisecond)
-		e.discovery.SetSeedHosts(receiverHosts(e.reg))
-		e.discovery.Start()
+		e.StartDiscovery()
+		// Make the warm list available in the first frame of the picker.
+		e.discovered = e.discovery.Snapshot()
+		e.rememberDiscovered()
+		e.publish()
 		e.startMuteWorker()
 		e.startLevelPump()
 		e.startCapture()
@@ -396,6 +408,8 @@ func (e *Engine) Stop() {
 		close(e.quit)
 		if e.started.Load() {
 			<-e.done
+		} else if e.discovery != nil {
+			e.discovery.Stop()
 		}
 	})
 }
