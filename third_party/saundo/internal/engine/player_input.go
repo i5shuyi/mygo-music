@@ -31,9 +31,8 @@ func NewPlayerInput(dir string, changed func(Snapshot)) (*PlayerInput, error) {
 	err := store.Update(func(s *settings.Settings) {
 		s.Name = "MyGo Music"
 		s.MuteLocalOnConnect = false
-		s.LatencyMode = settings.LatencyCustom
-		s.LatencyCustomMS = 1500
-		s.LatencyMS = 1500
+		s.LatencyMode = settings.LatencyLow
+		s.LatencyMS = settings.LatencyLowMS
 		s.Lamp.Off = true
 	})
 	if err != nil {

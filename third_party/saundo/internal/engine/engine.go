@@ -1862,7 +1862,7 @@ func (e *Engine) buildSnapshot() Snapshot {
 		StandbyMinutes:      settings.NormalizeStandbyMinutes(e.setsValue.Standby.IdleMinutes),
 		MuteLocal:           e.mute.state,
 		MuteLocalError:      e.mute.err,
-		LatencyMS:           e.setsValue.LatencyMS,
+		LatencyMS:           e.plan.presentationLatency(e.setsValue.LatencyMS),
 		ReceiverLatencyMS:   e.receiverLatency,
 		CaptureProcessPID:   e.captureProcess,
 		CaptureProcessName:  e.captureName,

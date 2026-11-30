@@ -9,6 +9,7 @@ import (
 	"saundo/internal/airplay/device"
 	"saundo/internal/airplay/sender"
 	"saundo/internal/receivers"
+	"saundo/internal/settings"
 )
 
 // sessionPlan is the immutable description of one session: the targets the
@@ -227,12 +228,28 @@ func (e *Engine) buildPlan(keys []string) (sessionPlan, error) {
 		p.targets = append(p.targets, target)
 		p.members = append(p.members, members...)
 	}
+	base := p.presentationLatency(e.setsValue.LatencyMS)
+	for i := range p.members {
+		m := &p.members[i]
+		m.latencyMS = max(device.MinLatencyMS, min(device.MaxLatencyMS, m.latencyMS+base-e.setsValue.LatencyMS))
+	}
 	clock, err := clockPlanFor(p)
 	if err != nil {
 		return sessionPlan{}, err
 	}
 	p.clock = clock
 	return p, nil
+}
+
+// macOS AirPlay 2 receivers schedule at 1.5 seconds. All members and the
+// local mixer must share that timeline only when such a receiver is selected.
+func (p sessionPlan) presentationLatency(base int) int {
+	for _, m := range p.members {
+		if m.auth.airplay2 && m.auth.family == device.FamilyMac {
+			return settings.LatencyStandardMS
+		}
+	}
+	return base
 }
 
 // planTarget turns one merged target into plan data: one member for a single
