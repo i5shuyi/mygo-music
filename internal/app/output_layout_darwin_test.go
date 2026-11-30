@@ -31,3 +31,16 @@ func TestOutputMenuLongNames(t *testing.T) {
 		}
 	}
 }
+
+// The player bar exposes device volume through the output picker alone.
+func TestPlayerBarOutputControl(t *testing.T) {
+	a := newTestApp()
+	tt := ui.NewTester(a.view, 1000, 600)
+	tt.Frame()
+	if _, ok := tt.Find(T("Audio Outputs")); !ok {
+		t.Fatal("missing output picker")
+	}
+	if _, ok := tt.Find(T("Volume")); ok {
+		t.Fatal("player bar still has a separate volume control")
+	}
+}

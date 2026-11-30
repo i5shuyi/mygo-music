@@ -4,7 +4,7 @@ A native desktop music player written in Go with [MyGo](https://github.com/egois
 
 ## macOS speaker selection in this fork
 
-In the player bar, open **Audio Outputs** next to Volume. Check **This Mac**
+In the player bar, open **Audio Outputs** to the right of Queue. Check **This Mac**
 and a HomePod to send the same music to both. The Mac row shows the current
 output in System Settings, such as Studio Display. Each checked row has a
 separate volume slider. To leave a speaker, clear its checkbox.
