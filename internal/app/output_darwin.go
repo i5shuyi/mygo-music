@@ -70,7 +70,7 @@ func (a *app) outputButton(c *ui.Context, color ui.Color) {
 	}
 	pop := popoverColors(a.pal.dark)
 	ui.PopoverBase(c.Key("output-menu"), b, &m.open, func(panel ui.Element) {
-		panel.AttachTo(b, ui.AnchorTop, ui.AnchorBottom).Width(360).Padding(12).Gap(8).Radius(12).Background(pop.fill).Border(0.5, pop.edge).Label(T("Audio Outputs"))
+		panel.AttachTo(b, ui.AnchorTop, ui.AnchorBottom).Width(420).Padding(12).Gap(8).Radius(12).Background(pop.fill).Border(0.5, pop.edge).Label(T("Audio Outputs"))
 		ui.Text(c, T("Audio Outputs")).FontWeight(600).TextColor(a.pal.text)
 		if m.backend == nil {
 			ui.Text(c, m.errorText)
@@ -84,10 +84,14 @@ func (a *app) outputButton(c *ui.Context, color ui.Color) {
 		row := func(key, name string, selected bool, vol float64, disabled bool, toggle func(bool), volume func(float64)) {
 			rc := c.Key(key)
 			ui.Row(rc).AlignItems(ui.Center).Gap(8).Children(func() {
-				if ui.Checkbox(rc.Key("selected"), &selected, name).Grow(1).Disabled(disabled).Changed() {
+				check := ui.Checkbox(rc.Key("selected"), &selected, "").Grow(1).MinWidth(0).Disabled(disabled).Label(name).Tooltip(name)
+				check.Children(func() {
+					ui.Text(rc, name).MinWidth(0).MaxLines(1)
+				})
+				if check.Changed() {
 					toggle(selected)
 				}
-				if selected && ui.Slider(rc.Key("gain"), &vol, 0, 100).Width(84).Label(name+" "+T("Volume")).Changed() {
+				if selected && ui.Slider(rc.Key("gain"), &vol, 0, 100).Width(84).Shrink(0).Label(name+" "+T("Volume")).Changed() {
 					volume(vol)
 				}
 			})
