@@ -96,3 +96,19 @@ func TestOutputMixDisconnectKeepsLocalTimeline(t *testing.T) {
 		t.Fatal("last receiver disconnected and dropped buffered local audio")
 	}
 }
+
+// A clock-port conflict offers a retry of the selected group instead of leaving a connecting spinner.
+func TestOutputMenuRetriesClockConflict(t *testing.T) {
+	a := newTestApp()
+	f := &fakeOutput{snapshot: musicoutput.Snapshot{ActiveTargets: []string{"office"}, Error: "clockPortsBusy", ErrorKey: "clockPortsBusy"}}
+	a.outputMenu = outputMenu{open: true, local: true, backend: f, mix: newOutputMix(nil)}
+	tt := ui.NewTester(func(c *ui.Context) { ui.Column(c).Fill().Center().Children(func() { a.outputButton(c, white) }) }, 800, 600)
+	tt.Frame()
+	if tt.HasText(T("Connecting to AirPlay…")) {
+		t.Fatal("showing a pending connection for a failed session")
+	}
+	tt.Click(T("Retry"))
+	if !slices.Equal(f.snapshot.ActiveTargets, []string{"office", "office"}) {
+		t.Fatal("did not retry the requested target")
+	}
+}

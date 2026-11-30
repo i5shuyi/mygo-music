@@ -27,10 +27,11 @@ const (
 	// ErrComboStale refuses a combo whose member now belongs to an official
 	// stereo pair; the official pair wins, so the manual combo cannot be used.
 	// Args are the combo's display name.
-	ErrComboStale    UserErrorKey = "comboStale"
-	ErrFairPlay      UserErrorKey = "fairPlay"
-	ErrEndpointMoved UserErrorKey = "endpointMoved"
-	ErrSessionOpen   UserErrorKey = "sessionOpen"
+	ErrComboStale     UserErrorKey = "comboStale"
+	ErrFairPlay       UserErrorKey = "fairPlay"
+	ErrEndpointMoved  UserErrorKey = "endpointMoved"
+	ErrClockPortsBusy UserErrorKey = "clockPortsBusy"
+	ErrSessionOpen    UserErrorKey = "sessionOpen"
 	// ErrClockConflict rejects a clock mix the process cannot host: a set of
 	// standalone PTP receivers beside a sender-side PTP master. Args are one
 	// target name from each family.
@@ -59,6 +60,7 @@ var UserErrorKeys = []UserErrorKey{
 	ErrComboStale,
 	ErrFairPlay,
 	ErrEndpointMoved,
+	ErrClockPortsBusy,
 	ErrSessionOpen,
 	ErrClockConflict,
 	ErrReconnectStopped,

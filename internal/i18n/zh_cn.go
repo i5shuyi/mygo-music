@@ -3,8 +3,10 @@ package i18n
 // zhCN is the app's text in Simplified Chinese, by its English.
 var zhCN = map[string]string{
 	"This source controls playback on another device.": "当前音源由外部设备播放。",
-	"Connect":                       "连接",
-	"AirPlay password or PIN":       "AirPlay 密码或配对码",
+	"Connect":                 "连接",
+	"AirPlay password or PIN": "AirPlay 密码或配对码",
+	"AirPlay clock ports are in use. End the other AirPlay session, then retry.": "AirPlay 时钟端口已被占用。请结束其他 AirPlay 会话后重试；若 Apple Music 已暂停仍占用，可退出它释放端口。",
+	"AirPlay could not reconnect.":  "AirPlay 未能重新连接。",
 	"Connecting to AirPlay…":        "正在连接 AirPlay…",
 	"Looking for AirPlay speakers…": "正在查找 AirPlay 音箱…",
 	"This Mac":                      "本机 Mac",

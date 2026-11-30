@@ -970,7 +970,9 @@ func (e *Engine) planReconnect() {
 	if scheduled {
 		e.logf("reconnect scheduled in %s (attempt %d)", delay, e.life.reconnectNum)
 	} else {
-		e.fail(ErrReconnectStopped, fmt.Sprint(e.life.reconnectNum))
+		if e.lastErrorKey != ErrClockPortsBusy {
+			e.fail(ErrReconnectStopped, fmt.Sprint(e.life.reconnectNum))
+		}
 		e.logf("giving up after %d reconnect attempts", e.life.reconnectNum)
 	}
 	e.publish()

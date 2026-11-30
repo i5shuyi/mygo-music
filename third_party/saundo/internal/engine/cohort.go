@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"syscall"
 	"time"
 
 	"saundo/internal/airplay/device"
@@ -705,7 +706,11 @@ func (e *Engine) startPlan(plan sessionPlan, hold bool) {
 		if hold {
 			e.restoreLocalMute()
 		}
-		e.fail(ErrSessionOpen, err.Error())
+		if errors.Is(err, syscall.EADDRINUSE) && plan.clock.role != ptpNone {
+			e.fail(ErrClockPortsBusy)
+		} else {
+			e.fail(ErrSessionOpen, err.Error())
+		}
 		e.logf("session open failed: %v", err)
 		// Every caller shares the open failure: a transient socket or PTP
 		// refusal must keep the retry loop alive, not leave an idle engine.

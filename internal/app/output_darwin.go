@@ -130,11 +130,25 @@ func (a *app) outputButton(c *ui.Context, color ui.Color) {
 		if count == 0 {
 			ui.Text(c, T("Looking for AirPlay speakers…")).TextColor(a.pal.muted)
 		}
-		if len(snap.ActiveTargets) > 0 && snap.State.String() != "streaming" {
+		if len(snap.ActiveTargets) > 0 && snap.State.String() != "streaming" && snap.Error == "" && !snap.TakenOver {
 			ui.Text(c, T("Connecting to AirPlay…")).TextColor(a.pal.muted)
 		}
 		if snap.Error != "" {
-			ui.Text(c, snap.Error).TextColor(a.pal.accent)
+			message := snap.Error
+			switch snap.ErrorKey {
+			case "clockPortsBusy":
+				message = T("AirPlay clock ports are in use. End the other AirPlay session, then retry.")
+			case "sessionOpen":
+				if len(snap.ErrorArgs) > 0 {
+					message = snap.ErrorArgs[0]
+				}
+			case "reconnectStopped":
+				message = T("AirPlay could not reconnect.")
+			}
+			ui.Text(c, message).TextColor(a.pal.accent)
+			if len(snap.ActiveTargets) > 0 && snap.State.String() == "idle" && ui.Button(c.Key("retry-output"), T("Retry")).Clicked() {
+				m.backend.Connect(snap.ActiveTargets[0])
+			}
 		}
 		if snap.PasswordRequired || snap.PinRequired {
 			ui.TextInput(c.Key("route-secret"), &m.secret).Password().Label(T("AirPlay password or PIN"))
