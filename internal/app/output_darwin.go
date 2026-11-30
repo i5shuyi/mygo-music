@@ -8,6 +8,8 @@ import (
 	"saundo/musicoutput"
 )
 
+const outputButtonSpace = 32 + 4
+
 var iconOutputs = strokeIcon(`<path d="M3 15V5h18v10M12 13l6 7H6z"/>`)
 
 type outputBackend interface {

@@ -4,8 +4,10 @@ package app
 
 import "github.com/egoist/mygo/ui"
 
+const outputButtonSpace = 0
+
 type outputMenu struct{}
 
-func (*outputMenu) discover(*settings)                {}
-func (*outputMenu) close()                            {}
-func (a *app) outputButton(c *ui.Context, _ ui.Color) { a.volumeButton(c, a.pal.text.Alpha(0.75)) }
+func (*outputMenu) discover(*settings)          {}
+func (*outputMenu) close()                      {}
+func (*app) outputButton(*ui.Context, ui.Color) {}

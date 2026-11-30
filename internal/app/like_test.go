@@ -7,7 +7,6 @@ import (
 	"image/draw"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"testing"
 	"time"
@@ -497,9 +496,6 @@ func TestPlayerBarWidths(t *testing.T) {
 
 // With MM_FRAMES set, saves the volume popover open, light and dark.
 func TestVolumePopoverFrames(t *testing.T) {
-	if runtime.GOOS == "darwin" {
-		t.Skip("the macOS player bar uses the output picker")
-	}
 	dir := os.Getenv("MM_FRAMES")
 	if dir == "" {
 		t.Skip()

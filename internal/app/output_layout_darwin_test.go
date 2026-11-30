@@ -32,15 +32,21 @@ func TestOutputMenuLongNames(t *testing.T) {
 	}
 }
 
-// The player bar exposes device volume through the output picker alone.
+// The master volume opens beside the output picker even at minimum window width.
 func TestPlayerBarOutputControl(t *testing.T) {
 	a := newTestApp()
-	tt := ui.NewTester(a.view, 1000, 600)
+	tt := ui.NewTester(a.view, 880, 600)
 	tt.Frame()
-	if _, ok := tt.Find(T("Audio Outputs")); !ok {
+	output, ok := tt.Find(T("Audio Outputs"))
+	if !ok {
 		t.Fatal("missing output picker")
 	}
-	if _, ok := tt.Find(T("Volume")); ok {
-		t.Fatal("player bar still has a separate volume control")
+	volume, ok := tt.Find(T("Volume"))
+	if !ok || volume.X < output.X+output.W || volume.X+volume.W > 880 {
+		t.Fatal("master volume does not fit to the right of the output picker")
+	}
+	tt.Click(T("Volume"))
+	if !a.volumeOpen || a.outputMenu.open {
+		t.Fatal("volume button did not open its own slider")
 	}
 }
