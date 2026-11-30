@@ -44,7 +44,7 @@ func (m *outputMenu) discover(prefs *settings) {
 	}
 	mix := newOutputMix(nil)
 	backend, err := musicoutput.New(userDataDir("airplay"), func(s musicoutput.Snapshot) {
-		mix.setLatency(time.Duration(s.LatencyMS)*time.Millisecond + 50*time.Millisecond)
+		mix.setLatency(time.Duration(s.LatencyMS)*time.Millisecond + musicoutput.StartCushion)
 		mix.wireless.Store(len(s.ActiveTargets) > 0)
 	})
 	if err != nil {

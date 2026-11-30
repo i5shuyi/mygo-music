@@ -258,6 +258,8 @@ type Sender struct {
 	// from: a full packet within the window commits them, the window closing
 	// first discards them.
 	pendingUnderruns uint64
+	primeInput       bool // initialize the lead on the first PCM block after start or resume
+	leadSamples      int  // interleaved source-rate silence ahead of that block
 	sentBlocks       uint64
 	sendErrors       uint64
 	ringFed          bool

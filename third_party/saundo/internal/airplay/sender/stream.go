@@ -117,7 +117,7 @@ func (s *Sender) applyPause(paused bool) {
 	}
 	now := s.now()
 	s.framesSent = s.elapsedFrames(now)
-	s.resampler = resample.NewLinear(s.inputRate)
+	s.resetInput()
 	if s.ring != nil {
 		frames := int(float64(s.inputRate) * DefaultStartCushion.Seconds())
 		s.ring.KeepNewest(frames * channels)
@@ -285,6 +285,34 @@ func (s *Sender) sendAudioPacket() {
 	s.framesSent += framesPerPacket
 }
 
+// resetInput starts a new timeline. A trim can remove surplus samples but
+// cannot establish the configured lead when capture has only just restarted.
+func (s *Sender) resetInput() {
+	s.resampler = resample.NewLinear(s.inputRate)
+	s.primeInput = true
+	s.leadSamples = 0
+}
+
+// pullInput supplies the existing start cushion even when only one device
+// callback has arrived. Put just the missing time before the first sample;
+// the pacer keeps its RTP schedule and never rewinds the opening of the song.
+func (s *Sender) pullInput(dst []int16) int {
+	if s.primeInput {
+		available := s.ring.Available()
+		if available == 0 {
+			return 0
+		}
+		target := int(DefaultStartCushion*time.Duration(s.inputRate)/time.Second) * channels
+		s.leadSamples = max(0, target-available)
+		s.primeInput = false
+		s.info("input primed: %d queued frames, %d leading frames", available/channels, s.leadSamples/channels)
+	}
+	n := min(len(dst), s.leadSamples)
+	clear(dst[:n])
+	s.leadSamples -= n
+	return n + s.ring.Pop(dst[n:])
+}
+
 func (s *Sender) fillFrames(dst []int16) int {
 	if s.ring == nil {
 		clear(dst)
@@ -294,7 +322,7 @@ func (s *Sender) fillFrames(dst []int16) int {
 		s.resampler = resample.NewLinear(s.inputRate)
 	}
 	s.resampler.SetRate(s.media.contentRate(float64(s.inputRate)))
-	frames := s.resampler.Resample(dst, s.ring.Pop)
+	frames := s.resampler.Resample(dst, s.pullInput)
 	// The cushion is the real content headroom: what the resampler holds plus
 	// what is still in the ring. The loop steers the content rate to hold it
 	// at the start cushion.

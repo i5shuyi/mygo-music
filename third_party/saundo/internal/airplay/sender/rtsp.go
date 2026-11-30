@@ -9,7 +9,6 @@ import (
 
 	"saundo/internal/airplay/crypto"
 	raopio "saundo/internal/airplay/io"
-	"saundo/internal/audio/resample"
 	"saundo/internal/audio/ring"
 )
 
@@ -718,7 +717,7 @@ func (s *Sender) beginPlayback(epoch time.Time) {
 	s.startTs = ntp2ts(ntpAt(epoch), raopRate)
 	s.framesSent = 0
 	s.firstAudio = true
-	s.resampler = resample.NewLinear(s.inputRate)
+	s.resetInput()
 	s.setState(StateStreaming)
 	s.timeout.disarm()
 	s.ptpWaitUntil = time.Time{}

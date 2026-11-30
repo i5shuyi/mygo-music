@@ -50,6 +50,11 @@ func (m *silenceMeter) Push(samples []int16) int {
 		}
 	}
 	if loud {
+		// From the onset onward even silent blocks belong to the new audio.
+		// The engine may not poll the idle state until another callback.
+		if m.paused.Load() {
+			m.paused.Store(false)
+		}
 		m.lastLoud.Store(at.UnixNano())
 	}
 	if m.paused.Load() && !loud {

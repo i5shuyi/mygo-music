@@ -3,10 +3,13 @@
 package musicoutput
 
 import (
+	"saundo/internal/airplay/sender"
 	"saundo/internal/capture"
 	"saundo/internal/engine"
 	"saundo/internal/receivers"
 )
+
+const StartCushion = sender.DefaultStartCushion
 
 type Output = engine.PlayerInput
 type Snapshot = engine.Snapshot
