@@ -25,9 +25,10 @@ const idleClose = 5 * time.Second
 var (
 	openOutput = openDevice // tests replace it
 
-	wake     = make(chan struct{}, 1)
-	runOnce  sync.Once
-	testMode bool // tests mix by hand
+	wake          = make(chan struct{}, 1)
+	runOnce       sync.Once
+	testMode      bool // tests mix by hand
+	wirelessClock bool // guarded by mu
 )
 
 // wakeOutput starts the output, or tells it a voice started. The caller
@@ -46,7 +47,7 @@ func wakeOutput() {
 func active() bool {
 	mu.Lock()
 	defer mu.Unlock()
-	return len(voices) > 0 && !testMode
+	return (len(voices) > 0 || wirelessClock) && !testMode
 }
 
 // mixFor mixes into buf for an output open at latency lat, and reports
@@ -58,7 +59,8 @@ func mixFor(buf []float32, lat Latency) (busy, ok bool) {
 	if testMode || latency != lat {
 		return false, false
 	}
-	return mixLocked(buf), true
+	busy = mixLocked(buf)
+	return busy || wirelessClock, true
 }
 
 // run opens the device while anything plays, and mixes into it.

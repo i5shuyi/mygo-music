@@ -19,3 +19,18 @@ func SetOutputProcessor(output OutputProcessor) {
 	}
 	processor.Store(&processorSlot{output})
 }
+
+// SetWirelessClock keeps the hardware callback running for a live AirPlay
+// session. Otherwise the first song after an idle close fills the entire
+// AudioQueue in a burst, then supplies no PCM while the hardware starts.
+func SetWirelessClock(on bool) {
+	mu.Lock()
+	defer mu.Unlock()
+	if wirelessClock == on {
+		return
+	}
+	wirelessClock = on
+	if on {
+		wakeOutput()
+	}
+}

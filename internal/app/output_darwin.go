@@ -46,6 +46,7 @@ func (m *outputMenu) discover(prefs *settings) {
 	backend, err := musicoutput.New(userDataDir("airplay"), func(s musicoutput.Snapshot) {
 		mix.setLatency(time.Duration(s.LatencyMS)*time.Millisecond + musicoutput.StartCushion)
 		mix.wireless.Store(len(s.ActiveTargets) > 0)
+		audio.SetWirelessClock(s.State.String() == "streaming")
 	})
 	if err != nil {
 		m.errorText = err.Error()
@@ -79,6 +80,7 @@ func (m *outputMenu) close() {
 	if m.backend != nil {
 		audio.SetOutputProcessor(nil)
 		m.backend.Close()
+		audio.SetWirelessClock(false)
 		m.backend = nil
 		m.activate = nil
 	}
